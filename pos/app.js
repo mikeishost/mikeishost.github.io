@@ -430,13 +430,28 @@ const App = (() => {
         });
     };
 
+    const toDatetimeLocalValue = (iso) => {
+        const date = new Date(iso);
+        if (Number.isNaN(date.getTime())) return '';
+        const pad = (value) => String(value).padStart(2, '0');
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    };
+
+    const fromDatetimeLocalValue = (value) => {
+        if (!value) return null;
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? null : date.toISOString();
+    };
+
     const renderReport = (report) => {
         activeReport = report;
         document.getElementById('reportTitle').textContent = report.type + ' Report';
         document.getElementById('reportGeneratedAt').textContent =
             'Generated ' + formatReportDateTime(report.generatedAt);
-        document.getElementById('reportPeriodStart').textContent =
-            formatReportDateTime(report.openedAt);
+        document.getElementById('reportPeriodFrom').value =
+            toDatetimeLocalValue(report.openedAt);
+        document.getElementById('reportPeriodTo').value =
+            toDatetimeLocalValue(report.closedAt || report.generatedAt);
         document.getElementById('reportGross').textContent =
             formatMoneyFromCents(report.grossCents);
         document.getElementById('reportRefunds').textContent =
@@ -477,7 +492,13 @@ const App = (() => {
     const openXReport = async () => {
         closeMenuModal();
         try {
-            const report = await TransactionHistory.buildReport('X', new Date());
+            const now = new Date();
+            const report = await TransactionHistory.buildReport(
+                'X',
+                now,
+                new Date(now.getTime() - (12 * 60 * 60 * 1000)).toISOString(),
+                now.toISOString()
+            );
             renderReport(report);
             document.getElementById('reportModal').classList.add('active');
         } catch (error) {
@@ -488,13 +509,11 @@ const App = (() => {
 
     const openZReport = async () => {
         closeMenuModal();
-        if (!confirm('Close the current shift and create a Z Report? This begins a new sales period.')) {
-            return;
-        }
-
         try {
             showLoading('Creating Z Report...');
-            const report = await TransactionHistory.closeShift();
+            const now = new Date();
+            const from = new Date(now.getTime() - (12 * 60 * 60 * 1000)).toISOString();
+            const report = await TransactionHistory.closeShift(from, now.toISOString());
             hideLoading();
             renderReport(report);
             document.getElementById('reportModal').classList.add('active');
@@ -1861,6 +1880,43 @@ const App = (() => {
         const printReportBtn = document.getElementById('printReportBtn');
         if (printReportBtn) {
             printReportBtn.addEventListener('click', printActiveReport);
+        }
+        const reportPeriodFrom = document.getElementById('reportPeriodFrom');
+        const reportPeriodTo = document.getElementById('reportPeriodTo');
+        const refreshReportForPeriod = async () => {
+            if (!activeReport) return;
+            const periodStart = fromDatetimeLocalValue(reportPeriodFrom.value);
+            const periodEnd = fromDatetimeLocalValue(reportPeriodTo.value);
+            if (!periodStart || !periodEnd) {
+                alert('Enter a valid From and To period');
+                return;
+            }
+            if (new Date(periodStart).getTime() > new Date(periodEnd).getTime()) {
+                alert('From cannot be after To');
+                return;
+            }
+            try {
+                const report = await TransactionHistory.buildReport(
+                    activeReport.type,
+                    new Date(activeReport.generatedAt),
+                    periodStart,
+                    periodEnd
+                );
+                renderReport(report);
+            } catch (error) {
+                console.error('Could not update report period:', error);
+                alert('Could not update the report period');
+            }
+        };
+        if (reportPeriodFrom) {
+            reportPeriodFrom.addEventListener('change', () => {
+                refreshReportForPeriod();
+            });
+        }
+        if (reportPeriodTo) {
+            reportPeriodTo.addEventListener('change', () => {
+                refreshReportForPeriod();
+            });
         }
         const reportModal = document.getElementById('reportModal');
         if (reportModal) {

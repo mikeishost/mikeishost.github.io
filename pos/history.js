@@ -433,7 +433,7 @@ const TransactionHistory = (() => {
         record.status !== 'deleted' &&
         record.bin !== true;
 
-    const buildReport = async (type, asOf = new Date()) => {
+    const buildReport = async (type, asOf = new Date(), periodStart = null, periodEnd = null) => {
         await ensureShift();
         const db = await open();
         const shift = await new Promise((resolve, reject) => {
@@ -444,13 +444,25 @@ const TransactionHistory = (() => {
         });
 
         const records = await getAll();
-        const openedTime = shift && shift.openedAt
-            ? new Date(shift.openedAt).getTime()
-            : 0;
-        const closedTime = asOf.getTime();
+        const periodStartDate = periodStart ? new Date(periodStart) : null;
+        const periodEndDate = periodEnd ? new Date(periodEnd) : null;
+        const openedTime = periodStartDate && !Number.isNaN(periodStartDate.getTime())
+            ? periodStartDate.getTime()
+            : (shift && shift.openedAt
+                ? new Date(shift.openedAt).getTime()
+                : 0);
+        const includeClosedRecords = type === 'X' && periodStartDate !== null &&
+            !Number.isNaN(periodStartDate.getTime());
+        const closedTime = periodEndDate && !Number.isNaN(periodEndDate.getTime())
+            ? periodEndDate.getTime()
+            : asOf.getTime();
         const periodRecords = records.filter((record) => {
             const createdTime = new Date(record.createdAt).getTime();
-            return createdTime >= openedTime && createdTime <= closedTime && isIncludedRecord(record);
+            const isClosedInNormalPeriod = record.zClosed === true && !includeClosedRecords;
+            return createdTime >= openedTime &&
+                createdTime <= closedTime &&
+                isIncludedRecord(record) &&
+                !isClosedInNormalPeriod;
         });
 
         const payments = {};
@@ -491,7 +503,7 @@ const TransactionHistory = (() => {
                 ? 'Z-' + asOf.toISOString()
                 : 'X-' + asOf.toISOString(),
             type,
-            openedAt: shift ? shift.openedAt : new Date(openedTime).toISOString(),
+            openedAt: new Date(openedTime).toISOString(),
             closedAt: type === 'Z' ? asOf.toISOString() : null,
             generatedAt: asOf.toISOString(),
             currency: 'SGD',
@@ -507,9 +519,9 @@ const TransactionHistory = (() => {
         };
     };
 
-    const closeShift = async () => {
+    const closeShift = async (periodStart = null, periodEnd = null) => {
         const now = new Date();
-        const report = await buildReport('Z', now);
+        const report = await buildReport('Z', now, periodStart, periodEnd || now);
         report.id = 'Z-' + now.toISOString();
 
         const db = await open();

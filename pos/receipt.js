@@ -138,6 +138,9 @@ const Receipt = (() => {
         bytes.push(COMMANDS.BOLD_OFF);
         bytes.push(COMMANDS.LEFT);
         pushLine('Period start: ' + formatDateTime(report.openedAt));
+        if (report.closedAt) {
+            pushLine('Period end: ' + formatDateTime(report.closedAt));
+        }
         pushLine('Generated: ' + formatDateTime(report.generatedAt));
         pushLine('--------------------------------');
 

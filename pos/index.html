@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>St. Thomas POS</title>
     <link rel="stylesheet" href="styles.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.4/html5-qrcode.min.js"></script>
@@ -159,8 +159,12 @@
             </div>
 
             <div class="report-period">
-                <span>Period start</span>
-                <strong id="reportPeriodStart"></strong>
+                <label for="reportPeriodFrom">From
+                    <input id="reportPeriodFrom" type="datetime-local" aria-label="Report period from">
+                </label>
+                <label for="reportPeriodTo">To
+                    <input id="reportPeriodTo" type="datetime-local" aria-label="Report period to">
+                </label>
             </div>
 
             <div class="report-totals">
