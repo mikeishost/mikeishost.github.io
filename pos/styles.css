@@ -1042,10 +1042,11 @@ html, body {
 }
 
 .report-period label {
-    display: flex;
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    align-items: center;
     min-width: 0;
-    flex-direction: column;
-    gap: 6px;
+    gap: 8px;
 }
 
 .report-period input {
