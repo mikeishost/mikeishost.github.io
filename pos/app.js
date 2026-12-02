@@ -1907,16 +1907,11 @@ const App = (() => {
                 alert('Could not update the report period');
             }
         };
-        if (reportPeriodFrom) {
-            reportPeriodFrom.addEventListener('change', () => {
-                refreshReportForPeriod();
-            });
-        }
-        if (reportPeriodTo) {
-            reportPeriodTo.addEventListener('change', () => {
-                refreshReportForPeriod();
-            });
-        }
+        [reportPeriodFrom, reportPeriodTo].forEach((control) => {
+            if (control) {
+                control.addEventListener('change', refreshReportForPeriod);
+            }
+        });
         const reportModal = document.getElementById('reportModal');
         if (reportModal) {
             reportModal.addEventListener('click', (e) => {
