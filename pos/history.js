@@ -446,23 +446,48 @@ const TransactionHistory = (() => {
         const records = await getAll();
         const periodStartDate = periodStart ? new Date(periodStart) : null;
         const periodEndDate = periodEnd ? new Date(periodEnd) : null;
-        const openedTime = periodStartDate && !Number.isNaN(periodStartDate.getTime())
-            ? periodStartDate.getTime()
-            : (shift && shift.openedAt
+        const hasClosedRecords = records.some((record) => record.zClosed === true);
+        const unclosedRecords = type === 'Z'
+            ? records.filter((record) => record.zClosed !== true)
+            : [];
+        let openedTime;
+        if (periodStartDate && !Number.isNaN(periodStartDate.getTime())) {
+            openedTime = periodStartDate.getTime();
+        } else if (type === 'Z' && hasClosedRecords) {
+            const earliestUnclosedTime = unclosedRecords.length
+                ? Math.min(...unclosedRecords
+                    .map((record) => new Date(record.createdAt).getTime())
+                    .filter((time) => !Number.isNaN(time)))
+                : (shift && shift.openedAt
+                    ? new Date(shift.openedAt).getTime()
+                    : 0);
+            openedTime = Number.isFinite(earliestUnclosedTime)
+                ? earliestUnclosedTime
+                : 0;
+        } else if (type === 'Z') {
+            openedTime = asOf.getTime() - (12 * 60 * 60 * 1000);
+        } else {
+            openedTime = shift && shift.openedAt
                 ? new Date(shift.openedAt).getTime()
-                : 0);
-        const includeClosedRecords = type === 'X' && periodStartDate !== null &&
-            !Number.isNaN(periodStartDate.getTime());
+                : 0;
+        }
         const closedTime = periodEndDate && !Number.isNaN(periodEndDate.getTime())
             ? periodEndDate.getTime()
             : asOf.getTime();
         const periodRecords = records.filter((record) => {
             const createdTime = new Date(record.createdAt).getTime();
-            const isClosedInNormalPeriod = record.zClosed === true && !includeClosedRecords;
+            const explicitRange = periodStartDate !== null &&
+                !Number.isNaN(periodStartDate.getTime()) &&
+                periodEndDate !== null &&
+                !Number.isNaN(periodEndDate.getTime());
+            const isUnclosedOnly = type === 'Z' &&
+                !explicitRange &&
+                hasClosedRecords &&
+                record.zClosed === true;
             return createdTime >= openedTime &&
                 createdTime <= closedTime &&
                 isIncludedRecord(record) &&
-                !isClosedInNormalPeriod;
+                !isUnclosedOnly;
         });
 
         const payments = {};

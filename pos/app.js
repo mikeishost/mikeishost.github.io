@@ -503,7 +503,7 @@ const App = (() => {
             document.getElementById('reportModal').classList.add('active');
         } catch (error) {
             console.error('Could not generate X report:', error);
-            alert('Could not generate the X Report');
+            alert('Could not generate the X Report: ' + (error.message || 'Unknown error'));
         }
     };
 
@@ -512,15 +512,14 @@ const App = (() => {
         try {
             showLoading('Creating Z Report...');
             const now = new Date();
-            const from = new Date(now.getTime() - (12 * 60 * 60 * 1000)).toISOString();
-            const report = await TransactionHistory.closeShift(from, now.toISOString());
+            const report = await TransactionHistory.closeShift();
             hideLoading();
             renderReport(report);
             document.getElementById('reportModal').classList.add('active');
         } catch (error) {
             hideLoading();
             console.error('Could not create Z report:', error);
-            alert('Could not create the Z Report');
+            alert('Could not create the Z Report: ' + (error.message || 'Unknown error'));
         }
     };
 
