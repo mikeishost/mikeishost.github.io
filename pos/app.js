@@ -605,6 +605,13 @@ const App = (() => {
         });
     };
 
+    const toDatetimeLocal = (iso) => {
+        const date = new Date(iso);
+        if (Number.isNaN(date.getTime())) return '';
+        const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+        return local.toISOString().slice(0, 16);
+    };
+
     const normalizeText = (value) => typeof value === 'string' ? value : '';
 
     /**
@@ -722,7 +729,10 @@ const App = (() => {
             const restoreButton = document.getElementById('restoreHistoryBtn');
             const refundButton = document.getElementById('refundHistoryBtn');
             const reprintButton = document.getElementById('reprintHistoryBtn');
+            const changeDateButton = document.getElementById('changeHistoryDateBtn');
             const closed = record.zClosed === true || !!record.zReportId;
+            document.getElementById('historyDateEditor').hidden = true;
+            document.getElementById('historyDateInput').value = toDatetimeLocal(record.createdAt);
             const linkedRefunds = isRefund
                 ? []
                 : (await TransactionHistory.getAll()).filter((candidate) =>
@@ -742,6 +752,7 @@ const App = (() => {
                 restoreButton.hidden = false;
                 refundButton.hidden = true;
                 reprintButton.hidden = true;
+                changeDateButton.hidden = true;
             } else {
                 restoreButton.hidden = true;
                 deleteButton.hidden = closed || isRefund || linkedRefunds.length > 0;
@@ -749,6 +760,7 @@ const App = (() => {
                     !['completed', 'print_failed'].includes(record.status) ||
                     !hasRefundableItems;
                 reprintButton.hidden = false;
+                changeDateButton.hidden = false;
             }
 
             document.getElementById('historyDetailModal').classList.add('active');
@@ -760,7 +772,43 @@ const App = (() => {
 
     const closeHistoryDetail = () => {
         document.getElementById('historyDetailModal').classList.remove('active');
+        document.getElementById('historyDateEditor').hidden = true;
         historyDetailId = null;
+    };
+
+    const saveHistoryDate = async () => {
+        if (!historyDetailId) return;
+        const input = document.getElementById('historyDateInput');
+        if (!input.value) {
+            alert('Enter a valid transaction date and time');
+            return;
+        }
+
+        const date = new Date(input.value);
+        if (Number.isNaN(date.getTime())) {
+            alert('Enter a valid transaction date and time');
+            return;
+        }
+
+        const saveButton = document.getElementById('saveHistoryDateBtn');
+        saveButton.disabled = true;
+        try {
+            const iso = date.toISOString();
+            await TransactionHistory.patch(historyDetailId, {
+                createdAt: iso,
+                completedAt: iso
+            });
+            document.getElementById('historyDetailDate').textContent =
+                formatHistoryDate(iso);
+            document.getElementById('historyDateEditor').hidden = true;
+            await refreshHistory();
+            showFeedback('Transaction date/time updated');
+        } catch (error) {
+            console.error('Could not update transaction date/time:', error);
+            alert(error.message || 'Could not update transaction date/time');
+        } finally {
+            saveButton.disabled = false;
+        }
     };
 
     const deleteHistoryTransaction = async () => {
@@ -1974,6 +2022,23 @@ const App = (() => {
         const reprintHistoryBtn = document.getElementById('reprintHistoryBtn');
         if (reprintHistoryBtn) {
             reprintHistoryBtn.addEventListener('click', reprintHistoryTransaction);
+        }
+        const changeHistoryDateBtn = document.getElementById('changeHistoryDateBtn');
+        if (changeHistoryDateBtn) {
+            changeHistoryDateBtn.addEventListener('click', () => {
+                document.getElementById('historyDateEditor').hidden = false;
+                document.getElementById('historyDateInput').focus();
+            });
+        }
+        const cancelHistoryDateBtn = document.getElementById('cancelHistoryDateBtn');
+        if (cancelHistoryDateBtn) {
+            cancelHistoryDateBtn.addEventListener('click', () => {
+                document.getElementById('historyDateEditor').hidden = true;
+            });
+        }
+        const saveHistoryDateBtn = document.getElementById('saveHistoryDateBtn');
+        if (saveHistoryDateBtn) {
+            saveHistoryDateBtn.addEventListener('click', saveHistoryDate);
         }
         const deleteHistoryBtn = document.getElementById('deleteHistoryBtn');
         if (deleteHistoryBtn) {

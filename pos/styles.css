@@ -1295,6 +1295,40 @@ html, body {
     color: var(--primary-color);
 }
 
+.history-date-editor {
+    display: grid;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+}
+
+.history-date-editor[hidden] {
+    display: none;
+}
+
+.history-date-editor label {
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.history-date-editor input {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--surface-color);
+    color: var(--text-primary);
+}
+
+.history-date-editor-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
 .history-modal-content,
 .history-detail-modal-content {
     max-width: 720px;

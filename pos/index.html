@@ -289,10 +289,19 @@
                 <div><span>Reprints</span><strong id="historyDetailReprintCount">0</strong></div>
                 <div id="historyDetailOriginalField" hidden><span>Original invoice</span><strong id="historyDetailOriginal"></strong></div>
             </div>
+            <div class="history-date-editor" id="historyDateEditor" hidden>
+                <label for="historyDateInput">Transaction date and time</label>
+                <input id="historyDateInput" type="datetime-local" step="60">
+                <div class="history-date-editor-actions">
+                    <button class="btn btn-clear" id="cancelHistoryDateBtn" type="button">Cancel</button>
+                    <button class="btn btn-checkout" id="saveHistoryDateBtn" type="button">Save date/time</button>
+                </div>
+            </div>
             <div class="history-detail-actions">
                 <button class="btn btn-clear" id="closeHistoryDetailFooterBtn" type="button">Close</button>
                 <button class="btn btn-clear" id="deleteHistoryBtn" type="button" hidden>Delete</button>
                 <button class="btn btn-clear" id="restoreHistoryBtn" type="button" hidden>Restore</button>
+                <button class="btn btn-clear" id="changeHistoryDateBtn" type="button" hidden>Change date/time</button>
                 <button class="btn btn-checkout" id="refundHistoryBtn" type="button">Refund</button>
                 <button class="btn btn-checkout" id="reprintHistoryBtn" type="button">Reprint receipt</button>
             </div>
